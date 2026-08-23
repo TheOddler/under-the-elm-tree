@@ -15,6 +15,17 @@
   <script type="text/javascript">
     try {
       var app = Elm.Main.init();
+
+      app.ports.playAudio.subscribe(async function (e) {
+        const directoryInput = document.getElementById(e.directoryInputId);
+        const audioPlayer = document.getElementById(e.audioPlayerId);
+        const audioFile = [...directoryInput.files].find(
+          file => file.webkitRelativePath === e.webkitRelativePath
+        );
+
+        audioPlayer.src = URL.createObjectURL(audioFile);
+        audioPlayer.play();
+      });
     } catch (e) {
       const div = document.createElement('div');
       div.textContent = `Error initialising Elm:\t${e}`;

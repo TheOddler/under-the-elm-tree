@@ -2,8 +2,13 @@ module Main exposing (Msg(..), main, update, view)
 
 import Browser
 import Browser.Navigation as Nav
-import Html exposing (button, div, text)
-import Html.Events exposing (onClick)
+import Html exposing (..)
+import Html.Attributes as A
+import Html.Events as E
+import Json.Decode as Decode
+import Json.Encode as Encode
+import List.Extra as List
+import Ports
 import Url
 
 
@@ -29,8 +34,7 @@ main =
 
 type Msg
     = NoOp
-    | Increment
-    | Decrement
+    | OnFileChanged (List File)
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
@@ -49,11 +53,57 @@ update msg model =
         NoOp ->
             ( model, Cmd.none )
 
-        Increment ->
-            ( model + 1, Cmd.none )
+        OnFileChanged files ->
+            let
+                mFirstAudio =
+                    List.find (\f -> String.startsWith "audio/" f.type_) files
+            in
+            ( model
+            , case mFirstAudio of
+                Nothing ->
+                    Cmd.none
 
-        Decrement ->
-            ( model - 1, Cmd.none )
+                Just firstAudio ->
+                    Ports.playAudio
+                        { directoryInputId = directoryInputId
+                        , audioPlayerId = audioPlayerId
+                        , webkitRelativePath = firstAudio.webkitRelativePath
+                        }
+            )
+
+
+type alias File =
+    { name : String
+    , size : Int
+    , type_ : String
+    , lastModified : Int
+    , webkitRelativePath : String
+    }
+
+
+fileDecoder : Decode.Decoder File
+fileDecoder =
+    Decode.map5 File
+        (Decode.field "name" Decode.string)
+        (Decode.field "size" Decode.int)
+        (Decode.field "type" Decode.string)
+        (Decode.field "lastModified" Decode.int)
+        (Decode.field "webkitRelativePath" Decode.string)
+
+
+filesDecoder : Decode.Decoder (List File)
+filesDecoder =
+    Decode.at [ "target", "files" ] (Decode.list fileDecoder)
+
+
+directoryInputId : String
+directoryInputId =
+    "directory-input"
+
+
+audioPlayerId : String
+audioPlayerId =
+    "audio-player"
 
 
 view : Model -> Browser.Document Msg
@@ -63,9 +113,21 @@ view model =
             "Under the Elm tree"
 
         body =
-            [ button [ onClick Decrement ] [ text "-" ]
-            , div [] [ text (String.fromInt model) ]
-            , button [ onClick Increment ] [ text "+" ]
+            [ input
+                [ A.id directoryInputId
+                , A.type_ "file"
+                , A.property "webkitdirectory" (Encode.bool True)
+                , A.property "directory" (Encode.bool True)
+                , A.multiple True
+                , E.on "change" (filesDecoder |> Decode.map OnFileChanged)
+                ]
+                [ text "Folder Picker"
+                ]
+            , audio
+                [ A.id audioPlayerId
+                , A.controls True
+                ]
+                []
             ]
     in
     { title = title
