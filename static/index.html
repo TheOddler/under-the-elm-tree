@@ -1,0 +1,27 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Pablo TV</title>
+
+  <link rel="stylesheet" href="/main.css">
+  <script type="text/javascript" src="/main.js"></script>
+</head>
+
+<body>
+  <script type="text/javascript">
+    try {
+      var app = Elm.Main.init();
+    } catch (e) {
+      const div = document.createElement('div');
+      div.textContent = `Error initialising Elm:\t${e}`;
+      document.body.appendChild(div);
+      throw e;
+    }
+  </script>
+</body>
+
+</html>
