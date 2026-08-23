@@ -57,9 +57,6 @@
             nativeBuildInputs = buildPackages;
             buildPhase =
               ''
-                # Generate Elm code from backend
-                ${packages.backend}/bin/elm-gen --out=src
-
                 # Build Elm
                 elm make src/Main.elm --output=main.js --optimize
                 # Optimise it further

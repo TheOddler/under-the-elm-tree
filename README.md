@@ -6,3 +6,9 @@ Under the Elm tree
 ```
 dev.sh
 ```
+
+# Build
+
+```
+nix build
+```
