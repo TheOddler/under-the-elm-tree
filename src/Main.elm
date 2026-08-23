@@ -55,8 +55,13 @@ update msg model =
 
         OnFileChanged files ->
             let
+                isAudio f =
+                    String.startsWith "audio/" f.type_
+                        || -- Some files are considered video files, but they play just fine as audio, so consider them the same here
+                           String.startsWith "video/" f.type_
+
                 mFirstAudio =
-                    List.find (\f -> String.startsWith "audio/" f.type_) files
+                    List.find isAudio files
             in
             ( model
             , case mFirstAudio of
