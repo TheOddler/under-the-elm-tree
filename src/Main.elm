@@ -7,6 +7,7 @@ import Html.Attributes as A
 import Html.Events as E
 import Json.Decode as Decode
 import Json.Encode as Encode
+import List
 import List.Extra as List
 import Ports
 import Url
@@ -61,7 +62,7 @@ update msg model =
                            String.startsWith "video/" f.type_
 
                 mFirstAudio =
-                    List.find isAudio files
+                    List.head files
             in
             ( model
             , case mFirstAudio of
@@ -72,33 +73,18 @@ update msg model =
                     Ports.playAudio
                         { directoryInputId = directoryInputId
                         , audioPlayerId = audioPlayerId
-                        , webkitRelativePath = firstAudio.webkitRelativePath
+                        , webkitRelativePath = firstAudio
                         }
             )
 
 
 type alias File =
-    { name : String
-    , size : Int
-    , type_ : String
-    , lastModified : Int
-    , webkitRelativePath : String
-    }
-
-
-fileDecoder : Decode.Decoder File
-fileDecoder =
-    Decode.map5 File
-        (Decode.field "name" Decode.string)
-        (Decode.field "size" Decode.int)
-        (Decode.field "type" Decode.string)
-        (Decode.field "lastModified" Decode.int)
-        (Decode.field "webkitRelativePath" Decode.string)
+    Encode.Value
 
 
 filesDecoder : Decode.Decoder (List File)
 filesDecoder =
-    Decode.at [ "target", "files" ] (Decode.list fileDecoder)
+    Decode.at [ "target", "files" ] (Decode.list Decode.value)
 
 
 directoryInputId : String

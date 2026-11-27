@@ -1,10 +1,12 @@
 port module Ports exposing (..)
 
+import Json.Encode as Encode
+
 
 type alias PlayAudioData =
     { directoryInputId : String
     , audioPlayerId : String
-    , webkitRelativePath : String
+    , webkitRelativePath : Encode.Value
     }
 
 
