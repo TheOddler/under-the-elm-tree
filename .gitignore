@@ -1,4 +1,6 @@
 .direnv/
 elm-stuff/
 static/main.js
+static/main.css
+static/main.css.map
 result
