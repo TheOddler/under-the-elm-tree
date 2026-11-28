@@ -17,7 +17,8 @@ type alias Flags =
 
 
 type alias Model =
-    { filePlaying : Maybe File
+    { files : List File
+    , selectedFile : Maybe File
     }
 
 
@@ -35,12 +36,14 @@ main =
 
 type Msg
     = NoOp
-    | OnFileChanged (List File)
+    | OnFilesChanged (List File)
+    | SelectFile File
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
-    ( { filePlaying = Nothing
+    ( { files = []
+      , selectedFile = Nothing
       }
     , Cmd.none
     )
@@ -57,17 +60,13 @@ update msg model =
         NoOp ->
             ( model, Cmd.none )
 
-        OnFileChanged files ->
-            let
-                isAudio f =
-                    String.startsWith "audio/" f.type_
-                        || -- Some files are considered video files, but they play just fine as audio, so consider them the same here
-                           String.startsWith "video/" f.type_
+        OnFilesChanged files ->
+            ( { model | files = files }
+            , Cmd.none
+            )
 
-                mFirstAudio =
-                    List.head files
-            in
-            ( { filePlaying = mFirstAudio }
+        SelectFile file ->
+            ( { model | selectedFile = Just file }
             , Cmd.none
             )
 
@@ -123,18 +122,18 @@ view model =
                 , A.property "webkitdirectory" (Encode.bool True)
                 , A.property "directory" (Encode.bool True)
                 , A.multiple True
-                , E.on "change" (inputFilesDecoder |> Decode.map OnFileChanged)
+                , E.on "change" (inputFilesDecoder |> Decode.map OnFilesChanged)
                 ]
                 [ text "Folder Picker"
                 ]
             , node "elm-audio"
                 [ A.property "file" <|
-                    case model.filePlaying of
+                    case model.selectedFile of
                         Nothing ->
                             Encode.null
 
-                        Just filePlaying ->
-                            filePlaying.raw
+                        Just selectedFile ->
+                            selectedFile.raw
                 ]
                 [ audio
                     [ A.id audioPlayerId
@@ -143,6 +142,16 @@ view model =
                     ]
                     []
                 ]
+            , ol [] <|
+                List.map
+                    (\file ->
+                        li
+                            [ E.onClick <| SelectFile file
+                            ]
+                            [ text file.webkitRelativePath
+                            ]
+                    )
+                    model.files
             ]
     in
     { title = title
