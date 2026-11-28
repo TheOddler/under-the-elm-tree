@@ -73,12 +73,31 @@ update msg model =
 
 
 type alias File =
-    Encode.Value
+    { name : String
+    , size : Int
+    , type_ : String
+    , lastModified : Int
+    , webkitRelativePath : String
+
+    -- | Raw js value, not decoded/re-encoded, as the file object from js includes more than we have in Elm that is needed to convert to an objectURL
+    , raw : Encode.Value
+    }
 
 
-filesDecoder : Decode.Decoder (List File)
-filesDecoder =
-    Decode.at [ "target", "files" ] (Decode.list Decode.value)
+fileDecoder : Decode.Decoder File
+fileDecoder =
+    Decode.map6 File
+        (Decode.field "name" Decode.string)
+        (Decode.field "size" Decode.int)
+        (Decode.field "type" Decode.string)
+        (Decode.field "lastModified" Decode.int)
+        (Decode.field "webkitRelativePath" Decode.string)
+        Decode.value
+
+
+inputFilesDecoder : Decode.Decoder (List File)
+inputFilesDecoder =
+    Decode.at [ "target", "files" ] (Decode.list fileDecoder)
 
 
 directoryInputId : String
@@ -104,7 +123,7 @@ view model =
                 , A.property "webkitdirectory" (Encode.bool True)
                 , A.property "directory" (Encode.bool True)
                 , A.multiple True
-                , E.on "change" (filesDecoder |> Decode.map OnFileChanged)
+                , E.on "change" (inputFilesDecoder |> Decode.map OnFileChanged)
                 ]
                 [ text "Folder Picker"
                 ]
@@ -115,7 +134,7 @@ view model =
                             Encode.null
 
                         Just filePlaying ->
-                            filePlaying
+                            filePlaying.raw
                 ]
                 [ audio
                     [ A.id audioPlayerId
