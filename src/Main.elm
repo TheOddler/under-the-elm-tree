@@ -73,7 +73,7 @@ update msg model =
                     Ports.playAudio
                         { directoryInputId = directoryInputId
                         , audioPlayerId = audioPlayerId
-                        , webkitRelativePath = firstAudio
+                        , file = firstAudio
                         }
             )
 

@@ -19,12 +19,7 @@
       app.ports.playAudio.subscribe(async function (e) {
         const directoryInput = document.getElementById(e.directoryInputId);
         const audioPlayer = document.getElementById(e.audioPlayerId);
-        console.log("playAudio", directoryInput, audioPlayer, e.webkitRelativePath);
-        const audioFile = [...directoryInput.files].find(
-          file => file.webkitRelativePath === e.webkitRelativePath
-        );
-
-        audioPlayer.src = URL.createObjectURL(audioFile);
+        audioPlayer.src = URL.createObjectURL(e.file);
         audioPlayer.play();
       });
     } catch (e) {
