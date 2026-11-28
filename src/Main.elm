@@ -9,7 +9,6 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 import List
 import List.Extra as List
-import Ports
 import Url
 
 
@@ -18,7 +17,8 @@ type alias Flags =
 
 
 type alias Model =
-    Int
+    { filePlaying : Maybe File
+    }
 
 
 main : Program Flags Model Msg
@@ -40,7 +40,10 @@ type Msg
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
-    ( 0, Cmd.none )
+    ( { filePlaying = Nothing
+      }
+    , Cmd.none
+    )
 
 
 subscriptions : Model -> Sub Msg
@@ -64,17 +67,8 @@ update msg model =
                 mFirstAudio =
                     List.head files
             in
-            ( model
-            , case mFirstAudio of
-                Nothing ->
-                    Cmd.none
-
-                Just firstAudio ->
-                    Ports.playAudio
-                        { directoryInputId = directoryInputId
-                        , audioPlayerId = audioPlayerId
-                        , file = firstAudio
-                        }
+            ( { filePlaying = mFirstAudio }
+            , Cmd.none
             )
 
 
@@ -114,9 +108,16 @@ view model =
                 ]
                 [ text "Folder Picker"
                 ]
-            , audio
+            , node "elm-audio"
                 [ A.id audioPlayerId
-                , A.controls True
+                , A.attribute "controls" ""
+                , A.property "file" <|
+                    case model.filePlaying of
+                        Nothing ->
+                            Encode.null
+
+                        Just filePlaying ->
+                            filePlaying
                 ]
                 []
             ]

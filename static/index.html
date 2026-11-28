@@ -8,6 +8,7 @@
   <title>Under the Elm tree</title>
 
   <link rel="stylesheet" href="/main.css">
+  <script type="text/javascript" src="/elm-audio.js"></script>
   <script type="text/javascript" src="/main.js"></script>
 </head>
 
@@ -16,12 +17,20 @@
     try {
       var app = Elm.Main.init();
 
-      app.ports.playAudio.subscribe(async function (e) {
-        const directoryInput = document.getElementById(e.directoryInputId);
-        const audioPlayer = document.getElementById(e.audioPlayerId);
-        audioPlayer.src = URL.createObjectURL(e.file);
-        audioPlayer.play();
-      });
+      // app.ports.playAudio.subscribe(async function (e) {
+      //   const directoryInput = document.getElementById(e.directoryInputId);
+      //   const audioPlayer = document.getElementById(e.audioPlayerId);
+      //   audioPlayer.src = URL.createObjectURL(e.file);
+      //   audioPlayer.play();
+      // });
+
+      // const audio = document.getElementById("audio-player");
+
+      // console.log(audio.getAttribute("is"));
+      // console.log(customElements.get("elm-audio"));
+      // console.log(audio.constructor.name);
+      // console.log(audio instanceof HTMLAudioElement);
+      // console.log(audio instanceof ElmAudio);
     } catch (e) {
       const div = document.createElement('div');
       div.textContent = `Error initialising Elm:\t${e}`;
