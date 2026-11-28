@@ -109,9 +109,7 @@ view model =
                 [ text "Folder Picker"
                 ]
             , node "elm-audio"
-                [ A.id audioPlayerId
-                , A.attribute "controls" ""
-                , A.property "file" <|
+                [ A.property "file" <|
                     case model.filePlaying of
                         Nothing ->
                             Encode.null
@@ -119,7 +117,13 @@ view model =
                         Just filePlaying ->
                             filePlaying
                 ]
-                []
+                [ audio
+                    [ A.id audioPlayerId
+                    , A.controls True
+                    , A.autoplay True
+                    ]
+                    []
+                ]
             ]
     in
     { title = title
