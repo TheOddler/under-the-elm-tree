@@ -20,6 +20,7 @@ type alias Flags =
 type alias Model =
     { files : List File
     , selectedFile : Maybe File
+    , currentTime : Maybe Float
     }
 
 
@@ -39,12 +40,14 @@ type Msg
     = NoOp
     | OnFilesChanged (List File)
     | SelectFile File
+    | OnTimeUpdate TimeUpdate
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
     ( { files = []
       , selectedFile = Nothing
+      , currentTime = Nothing
       }
     , Cmd.none
     )
@@ -68,6 +71,11 @@ update msg model =
 
         SelectFile file ->
             ( { model | selectedFile = Just file }
+            , Cmd.none
+            )
+
+        OnTimeUpdate event ->
+            ( { model | currentTime = Just event.currentTime }
             , Cmd.none
             )
 
@@ -100,8 +108,17 @@ view model =
                 [ audio
                     [ A.controls True
                     , A.autoplay True
+                    , E.on "timeupdate" (timeUpdateDecoder |> Decode.map OnTimeUpdate)
                     ]
                     []
+                ]
+            , div []
+                [ case model.currentTime of
+                    Nothing ->
+                        text "No time yet"
+
+                    Just currentTime ->
+                        text <| String.fromFloat currentTime
                 ]
             , ol [] <|
                 List.map
@@ -118,3 +135,14 @@ view model =
     { title = title
     , body = body
     }
+
+
+type alias TimeUpdate =
+    { currentTime : Float
+    }
+
+
+timeUpdateDecoder : Decode.Decoder TimeUpdate
+timeUpdateDecoder =
+    Decode.map TimeUpdate
+        (Decode.at [ "srcElement", "currentTime" ] Decode.float)
