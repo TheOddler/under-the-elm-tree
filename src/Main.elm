@@ -2,15 +2,12 @@ module Main exposing (Msg(..), main, update, view)
 
 import Browser
 import Browser.Navigation as Nav
-import Dict
-import Directory exposing (Directory(..))
 import File exposing (File)
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as E
 import Json.Decode as Decode
 import Json.Encode as Encode
-import List.Extra as List
 import Url
 
 
@@ -19,9 +16,7 @@ type alias Flags =
 
 
 type alias Model =
-    { directory : Directory
-    , currentDirPath : Directory.DirPath
-    , selectedFile : Maybe File
+    { selectedFile : Maybe File
     , currentTime : Maybe Float
     , volume : Float
     , play : Bool
@@ -42,22 +37,17 @@ main =
 
 type Msg
     = NoOp
-    | OnFilesChanged (List File)
-    | SelectFile File
+    | OnFileSelected File
     | OnTimeUpdate TimeUpdate
     | TogglePlay
     | OnPlayingChanged Bool
     | ChangeVolume Float
     | OnVolumeChanged Float
-    | OpenSubDir Directory.DirName
-    | OpenParentDir
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
-    ( { directory = Directory.empty
-      , currentDirPath = []
-      , selectedFile = Nothing
+    ( { selectedFile = Nothing
       , currentTime = Nothing
       , volume = 1
       , play = True
@@ -77,25 +67,7 @@ update msg model =
         NoOp ->
             ( model, Cmd.none )
 
-        OnFilesChanged files ->
-            let
-                (Directory newDirectory) =
-                    Directory.parse files
-            in
-            ( { model
-                | directory = Directory newDirectory
-                , currentDirPath =
-                    case Dict.keys newDirectory.subDirs of
-                        [ onlyDirName ] ->
-                            [ onlyDirName ]
-
-                        _ ->
-                            []
-              }
-            , Cmd.none
-            )
-
-        SelectFile file ->
+        OnFileSelected file ->
             ( { model | selectedFile = Just file }
             , Cmd.none
             )
@@ -125,22 +97,6 @@ update msg model =
             , Cmd.none
             )
 
-        OpenSubDir subDirName ->
-            ( { model
-                | currentDirPath =
-                    model.currentDirPath ++ [ subDirName ]
-              }
-            , Cmd.none
-            )
-
-        OpenParentDir ->
-            ( { model
-                | currentDirPath =
-                    List.init model.currentDirPath |> Maybe.withDefault []
-              }
-            , Cmd.none
-            )
-
 
 view : Model -> Browser.Document Msg
 view model =
@@ -151,10 +107,9 @@ view model =
         body =
             [ input
                 [ A.type_ "file"
-                , A.property "webkitdirectory" (Encode.bool True)
-                , A.property "directory" (Encode.bool True)
-                , A.multiple True
-                , E.on "change" (File.inputFilesDecoder |> Decode.map OnFilesChanged)
+                , A.accept "audio/*"
+                , A.multiple False
+                , E.on "change" (Decode.map OnFileSelected File.inputSingleFileDecoder)
                 ]
                 [ text "Folder Picker"
                 ]
@@ -205,41 +160,14 @@ view model =
                     ]
                     [ text "-" ]
                 ]
-            , case Directory.getAt model.currentDirPath model.directory of
+            , case model.selectedFile of
                 Nothing ->
-                    div [] [ text "Directory not found." ]
+                    div [] [ text "No file selected." ]
 
-                Just (Directory dir) ->
+                Just file ->
                     div []
-                        [ text "Files"
-                        , ol [] <|
-                            List.map
-                                (\f ->
-                                    li []
-                                        [ button
-                                            [ E.onClick <| SelectFile f
-                                            ]
-                                            [ text f.name
-                                            ]
-                                        ]
-                                )
-                                (Dict.values dir.audioFiles)
-                        , span []
-                            [ text "Sub Directories"
-                            , button [ E.onClick OpenParentDir ] [ text "^ Open parent directory" ]
-                            ]
-                        , ol [] <|
-                            List.map
-                                (\subDirName ->
-                                    li []
-                                        [ button
-                                            [ E.onClick <| OpenSubDir subDirName
-                                            ]
-                                            [ text subDirName
-                                            ]
-                                        ]
-                                )
-                                (Dict.keys dir.subDirs)
+                        [ text "File selected: "
+                        , text file.name
                         ]
             ]
     in

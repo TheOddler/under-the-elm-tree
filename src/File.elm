@@ -2,7 +2,6 @@ module File exposing (..)
 
 import Json.Decode as Decode
 import Json.Encode as Encode
-import String
 
 
 type alias File =
@@ -28,16 +27,6 @@ fileDecoder =
         Decode.value
 
 
-inputFilesDecoder : Decode.Decoder (List File)
-inputFilesDecoder =
-    Decode.at [ "target", "files" ] (Decode.list fileDecoder)
-
-
-isAudioFile : File -> Bool
-isAudioFile file =
-    String.startsWith "audio/" file.type_
-
-
-isImageFile : File -> Bool
-isImageFile file =
-    String.startsWith "image/" file.type_
+inputSingleFileDecoder : Decode.Decoder File
+inputSingleFileDecoder =
+    Decode.at [ "target", "files" ] (Decode.index 0 fileDecoder)
