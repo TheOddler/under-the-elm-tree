@@ -2,14 +2,13 @@ module Main exposing (Msg(..), main, update, view)
 
 import Browser
 import Browser.Navigation as Nav
+import Directory exposing (Directory)
 import File exposing (File)
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as E
 import Json.Decode as Decode
 import Json.Encode as Encode
-import List
-import List.Extra as List
 import Url
 
 
@@ -19,6 +18,7 @@ type alias Flags =
 
 type alias Model =
     { files : List File
+    , directory : Directory
     , selectedFile : Maybe File
     , currentTime : Maybe Float
     , volume : Float
@@ -52,6 +52,7 @@ type Msg
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
     ( { files = []
+      , directory = Directory.empty
       , selectedFile = Nothing
       , currentTime = Nothing
       , volume = 1
@@ -73,7 +74,10 @@ update msg model =
             ( model, Cmd.none )
 
         OnFilesChanged files ->
-            ( { model | files = files }
+            ( { model
+                | files = files
+                , directory = Directory.parse files
+              }
             , Cmd.none
             )
 
@@ -171,16 +175,7 @@ view model =
                     ]
                     [ text "-" ]
                 ]
-            , ol [] <|
-                List.map
-                    (\file ->
-                        li
-                            [ E.onClick <| SelectFile file
-                            ]
-                            [ text file.webkitRelativePath
-                            ]
-                    )
-                    model.files
+            , text <| Debug.toString model.directory
             ]
     in
     { title = title
