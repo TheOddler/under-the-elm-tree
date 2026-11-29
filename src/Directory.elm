@@ -85,3 +85,13 @@ parse files =
                         }
     in
     List.foldl addFile empty files
+
+
+getAt : List String -> Directory -> Maybe Directory
+getAt path (Directory dir) =
+    case path of
+        [] ->
+            Just <| Directory dir
+
+        dirName :: restOfPath ->
+            Dict.get dirName dir.subDirs |> Maybe.andThen (getAt restOfPath)
