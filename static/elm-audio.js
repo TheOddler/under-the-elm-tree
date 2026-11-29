@@ -8,7 +8,6 @@ class ElmAudio extends HTMLElement {
 
   set file(value) {
     const audio = this.querySelector("audio");
-    console.log(audio, ".file(", value, ")");
     if (!audio) return;
 
     const oldSrc = audio.src;
@@ -20,6 +19,17 @@ class ElmAudio extends HTMLElement {
     }
     if (newSrc) {
       audio.src = newSrc;
+    }
+  }
+
+  set playing(playing) {
+    const audio = this.querySelector("audio");
+    if (!audio) return;
+
+    if (playing) {
+      audio.play();
+    } else {
+      audio.pause();
     }
   }
 }

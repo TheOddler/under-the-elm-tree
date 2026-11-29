@@ -21,6 +21,8 @@ type alias Model =
     { files : List File
     , selectedFile : Maybe File
     , currentTime : Maybe Float
+    , volume : Float
+    , play : Bool
     }
 
 
@@ -41,6 +43,10 @@ type Msg
     | OnFilesChanged (List File)
     | SelectFile File
     | OnTimeUpdate TimeUpdate
+    | TogglePlay
+    | OnPlayingChanged Bool
+    | ChangeVolume Float
+    | OnVolumeChanged Float
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
@@ -48,6 +54,8 @@ init _ _ _ =
     ( { files = []
       , selectedFile = Nothing
       , currentTime = Nothing
+      , volume = 1
+      , play = True
       }
     , Cmd.none
     )
@@ -79,6 +87,26 @@ update msg model =
             , Cmd.none
             )
 
+        TogglePlay ->
+            ( { model | play = not model.play }
+            , Cmd.none
+            )
+
+        OnPlayingChanged playing ->
+            ( { model | play = playing }
+            , Cmd.none
+            )
+
+        ChangeVolume amount ->
+            ( { model | volume = clamp 0 1 (model.volume + amount) }
+            , Cmd.none
+            )
+
+        OnVolumeChanged newVolume ->
+            ( { model | volume = newVolume }
+            , Cmd.none
+            )
+
 
 view : Model -> Browser.Document Msg
 view model =
@@ -104,11 +132,17 @@ view model =
 
                         Just selectedFile ->
                             selectedFile.raw
+                , A.property "playing" <| Encode.bool model.play
                 ]
                 [ audio
                     [ A.controls True
-                    , A.autoplay True
+                    , A.autoplay model.play
+                    , A.property "volume" <| Encode.float model.volume
                     , E.on "timeupdate" (timeUpdateDecoder |> Decode.map OnTimeUpdate)
+                    , E.on "play" (Decode.succeed <| OnPlayingChanged True)
+                    , E.on "pause" (Decode.succeed <| OnPlayingChanged False)
+
+                    -- , E.on "volumechange" (Decode.succeed <| OnPlayingChanged False)
                     ]
                     []
                 ]
@@ -119,6 +153,23 @@ view model =
 
                     Just currentTime ->
                         text <| String.fromFloat currentTime
+                , if model.play then
+                    text "playing"
+
+                  else
+                    text "paused"
+                , button
+                    [ E.onClick TogglePlay
+                    ]
+                    [ text "toggle play" ]
+                , button
+                    [ E.onClick <| ChangeVolume 0.1
+                    ]
+                    [ text "+" ]
+                , button
+                    [ E.onClick <| ChangeVolume -0.1
+                    ]
+                    [ text "-" ]
                 ]
             , ol [] <|
                 List.map
