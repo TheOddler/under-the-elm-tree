@@ -2,6 +2,7 @@ module Main exposing (Msg(..), main, update, view)
 
 import Browser
 import Browser.Navigation as Nav
+import File exposing (File)
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as E
@@ -71,44 +72,6 @@ update msg model =
             )
 
 
-type alias File =
-    { name : String
-    , size : Int
-    , type_ : String
-    , lastModified : Int
-    , webkitRelativePath : String
-
-    -- | Raw js value, not decoded/re-encoded, as the file object from js includes more than we have in Elm that is needed to convert to an objectURL
-    , raw : Encode.Value
-    }
-
-
-fileDecoder : Decode.Decoder File
-fileDecoder =
-    Decode.map6 File
-        (Decode.field "name" Decode.string)
-        (Decode.field "size" Decode.int)
-        (Decode.field "type" Decode.string)
-        (Decode.field "lastModified" Decode.int)
-        (Decode.field "webkitRelativePath" Decode.string)
-        Decode.value
-
-
-inputFilesDecoder : Decode.Decoder (List File)
-inputFilesDecoder =
-    Decode.at [ "target", "files" ] (Decode.list fileDecoder)
-
-
-directoryInputId : String
-directoryInputId =
-    "directory-input"
-
-
-audioPlayerId : String
-audioPlayerId =
-    "audio-player"
-
-
 view : Model -> Browser.Document Msg
 view model =
     let
@@ -117,12 +80,11 @@ view model =
 
         body =
             [ input
-                [ A.id directoryInputId
-                , A.type_ "file"
+                [ A.type_ "file"
                 , A.property "webkitdirectory" (Encode.bool True)
                 , A.property "directory" (Encode.bool True)
                 , A.multiple True
-                , E.on "change" (inputFilesDecoder |> Decode.map OnFilesChanged)
+                , E.on "change" (File.inputFilesDecoder |> Decode.map OnFilesChanged)
                 ]
                 [ text "Folder Picker"
                 ]
@@ -136,8 +98,7 @@ view model =
                             selectedFile.raw
                 ]
                 [ audio
-                    [ A.id audioPlayerId
-                    , A.controls True
+                    [ A.controls True
                     , A.autoplay True
                     ]
                     []
