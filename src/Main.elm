@@ -78,7 +78,7 @@ update msg model =
             ( model, Cmd.none )
 
         OnFileSelected file ->
-            ( { model | selectedFile = Just file }
+            ( { model | selectedFile = Just file, seek = 15 }
             , Cmd.none
             )
 
