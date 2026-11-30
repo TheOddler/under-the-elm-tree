@@ -16,6 +16,17 @@
   <script type="text/javascript">
     try {
       var app = Elm.Main.init();
+
+      const audio = document.querySelector("audio");
+      console.log(audio);
+      audio.addEventListener("volumechange", (event) => {
+        console.log("audio event", event);
+      });
+
+      const input = document.querySelector("input");
+      input.addEventListener("change", (event) => {
+        console.log("input event", event);
+      });
     } catch (e) {
       const div = document.createElement('div');
       div.textContent = `Error initialising Elm:\t${e}`;
