@@ -15,15 +15,10 @@ type alias Flags =
     ()
 
 
-type alias TimeData =
-    { currentTime : Float
-    , duration : Float
-    }
-
-
 type alias Model =
     { selectedFile : Maybe File
-    , time : TimeData
+    , currentTime : Float
+    , duration : Float
 
     -- When seeking we don't want to set the time directly. Instead we use `A.property "currentTime" <| Encode.float model.seek` on the audio element to seek as Elm only calls that on change.
     -- So only when we change the seek point will Elm set the property `currentTime`, as long as we don't touch seek, the currentTime can change in the background.
@@ -49,7 +44,8 @@ main =
 type Msg
     = NoOp
     | OnFileSelected File
-    | OnTimeUpdate TimeData
+    | OnTimeUpdate Float
+    | OnDurationChange Float
     | SeekTo Float
     | TogglePlay
     | OnPlayingChanged Bool
@@ -60,7 +56,8 @@ type Msg
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
     ( { selectedFile = Nothing
-      , time = TimeData 0 0
+      , currentTime = 0
+      , duration = 0
       , seek = -1
       , volume = 1
       , play = True
@@ -86,7 +83,12 @@ update msg model =
             )
 
         OnTimeUpdate time ->
-            ( { model | time = time }
+            ( { model | currentTime = time }
+            , Cmd.none
+            )
+
+        OnDurationChange duration ->
+            ( { model | duration = duration }
             , Cmd.none
             )
 
@@ -146,13 +148,19 @@ view model =
                     , A.autoplay model.play
                     , A.property "currentTime" <| Encode.float model.seek
                     , A.property "volume" <| Encode.float model.volume
-                    , E.on "timeupdate" (Decode.map OnTimeUpdate timeUpdateDecoder)
+                    , E.on "timeupdate"
+                        (fromTargetDecoder "currentTime" Decode.float
+                            |> Decode.map OnTimeUpdate
+                        )
+                    , E.on "durationchange"
+                        (fromTargetDecoder "duration" Decode.float
+                            |> Decode.map OnDurationChange
+                        )
                     , E.on "play" (Decode.succeed <| OnPlayingChanged True)
                     , E.on "pause" (Decode.succeed <| OnPlayingChanged False)
                     , E.on "volumechange" (Decode.map OnVolumeChanged Decode.float)
 
                     -- Events to (maybe) add:
-                    -- durationchange
                     -- loadeddata
                     -- loadedmetadata
                     ]
@@ -161,13 +169,15 @@ view model =
             , input
                 [ A.type_ "range"
                 , A.min "0"
-                , A.max <| String.fromFloat model.time.duration
-                , A.value <| String.fromFloat model.time.currentTime
+                , A.max <| String.fromFloat model.duration
+                , A.value <| String.fromFloat model.currentTime
                 , E.on "input" <| Decode.map SeekTo (valueChangeDecoder String.toFloat)
                 ]
                 []
             , div []
-                [ text <| String.fromFloat model.time.currentTime
+                [ text <| String.fromFloat model.currentTime
+                , text " of "
+                , text <| String.fromFloat model.duration
                 , text "; "
                 , if model.play then
                     text "playing"
@@ -207,11 +217,9 @@ view model =
     }
 
 
-timeUpdateDecoder : Decode.Decoder TimeData
-timeUpdateDecoder =
-    Decode.map2 TimeData
-        (Decode.at [ "target", "currentTime" ] Decode.float)
-        (Decode.at [ "target", "duration" ] Decode.float)
+fromTargetDecoder : String -> Decode.Decoder a -> Decode.Decoder a
+fromTargetDecoder fieldName typeDecoder =
+    Decode.at [ "target", fieldName ] typeDecoder
 
 
 valueChangeDecoder : (String -> Maybe a) -> Decode.Decoder a
