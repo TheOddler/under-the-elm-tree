@@ -23,9 +23,15 @@
         console.log("audio event", event);
       });
 
-      const input = document.querySelector("input");
-      input.addEventListener("change", (event) => {
-        console.log("input event", event);
+      const fileInput = document.querySelector("input[type=\"file\"]");
+      fileInput.addEventListener("change", (event) => {
+        console.log("fileInput event", event);
+      });
+
+      const rangeInput = document.querySelector("input[type=\"range\"]");
+      rangeInput.addEventListener("change", (event) => {
+        console.log("rangeInput event", event);
+        console.log("rangeInput event.value", event.value);
       });
     } catch (e) {
       const div = document.createElement('div');
