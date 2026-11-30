@@ -24,6 +24,11 @@ type alias TimeData =
 type alias Model =
     { selectedFile : Maybe File
     , time : TimeData
+
+    -- When seeking we don't want to set the time directly. Instead we use `A.property "currentTime" <| Encode.float model.seek` on the audio element to seek as Elm only calls that on change.
+    -- So only when we change the seek point will Elm set the property `currentTime`, as long as we don't touch seek, the currentTime can change in the background.
+    -- This is important because if we set `A.property "currentTime"` to the time, which is being updated by listening to the `timeupdate` event, we create a feedback loop that makes the audio choppy.
+    , seek : Float
     , volume : Float
     , play : Bool
     }
@@ -45,6 +50,7 @@ type Msg
     = NoOp
     | OnFileSelected File
     | OnTimeUpdate TimeData
+    | SeekTo Float
     | TogglePlay
     | OnPlayingChanged Bool
     | ChangeVolume Float
@@ -55,6 +61,7 @@ init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
     ( { selectedFile = Nothing
       , time = TimeData 0 0
+      , seek = -1
       , volume = 1
       , play = True
       }
@@ -80,6 +87,11 @@ update msg model =
 
         OnTimeUpdate time ->
             ( { model | time = time }
+            , Cmd.none
+            )
+
+        SeekTo time ->
+            ( { model | seek = time }
             , Cmd.none
             )
 
@@ -132,7 +144,7 @@ view model =
                 [ audio
                     [ A.controls False -- I'll add my own
                     , A.autoplay model.play
-                    , A.property "currentTime" <| Encode.float model.time.currentTime
+                    , A.property "currentTime" <| Encode.float model.seek
                     , A.property "volume" <| Encode.float model.volume
                     , E.on "timeupdate" (Decode.map OnTimeUpdate timeUpdateDecoder)
                     , E.on "play" (Decode.succeed <| OnPlayingChanged True)
@@ -151,11 +163,7 @@ view model =
                 , A.min "0"
                 , A.max <| String.fromFloat model.time.duration
                 , A.value <| String.fromFloat model.time.currentTime
-                , let
-                    time =
-                        model.time
-                  in
-                  E.on "input" <| Decode.map (\f -> OnTimeUpdate { time | currentTime = Debug.log "f" f }) (valueChangeDecoder String.toFloat)
+                , E.on "input" <| Decode.map SeekTo (valueChangeDecoder String.toFloat)
                 ]
                 []
             , div []
