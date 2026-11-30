@@ -15,9 +15,15 @@ type alias Flags =
     ()
 
 
+type alias TimeData =
+    { currentTime : Float
+    , duration : Float
+    }
+
+
 type alias Model =
     { selectedFile : Maybe File
-    , currentTime : Maybe Float
+    , time : TimeData
     , volume : Float
     , play : Bool
     }
@@ -38,7 +44,7 @@ main =
 type Msg
     = NoOp
     | OnFileSelected File
-    | OnTimeUpdate TimeUpdate
+    | OnTimeUpdate TimeData
     | TogglePlay
     | OnPlayingChanged Bool
     | ChangeVolume Float
@@ -48,7 +54,7 @@ type Msg
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ _ _ =
     ( { selectedFile = Nothing
-      , currentTime = Nothing
+      , time = TimeData 0 0
       , volume = 1
       , play = True
       }
@@ -72,8 +78,8 @@ update msg model =
             , Cmd.none
             )
 
-        OnTimeUpdate event ->
-            ( { model | currentTime = Just event.currentTime }
+        OnTimeUpdate time ->
+            ( { model | time = time }
             , Cmd.none
             )
 
@@ -124,29 +130,43 @@ view model =
                 , A.property "playing" <| Encode.bool model.play
                 ]
                 [ audio
-                    [ A.controls True
+                    [ A.controls False -- I'll add my own
                     , A.autoplay model.play
+                    , A.property "currentTime" <| Encode.float model.time.currentTime
                     , A.property "volume" <| Encode.float model.volume
-                    , E.on "timeupdate" (timeUpdateDecoder |> Decode.map OnTimeUpdate)
+                    , E.on "timeupdate" (Decode.map OnTimeUpdate timeUpdateDecoder)
                     , E.on "play" (Decode.succeed <| OnPlayingChanged True)
                     , E.on "pause" (Decode.succeed <| OnPlayingChanged False)
+                    , E.on "volumechange" (Decode.map OnVolumeChanged Decode.float)
 
-                    -- , E.on "volumechange" (Decode.succeed <| OnPlayingChanged False)
+                    -- Events to (maybe) add:
+                    -- durationchange
+                    -- loadeddata
+                    -- loadedmetadata
                     ]
                     []
                 ]
+            , input
+                [ A.type_ "range"
+                , A.min "0"
+                , A.max <| String.fromFloat model.time.duration
+                , A.value <| String.fromFloat model.time.currentTime
+                , let
+                    time =
+                        model.time
+                  in
+                  E.on "input" <| Decode.map (\f -> OnTimeUpdate { time | currentTime = Debug.log "f" f }) (valueChangeDecoder String.toFloat)
+                ]
+                []
             , div []
-                [ case model.currentTime of
-                    Nothing ->
-                        text "No time yet"
-
-                    Just currentTime ->
-                        text <| String.fromFloat currentTime
+                [ text <| String.fromFloat model.time.currentTime
+                , text "; "
                 , if model.play then
                     text "playing"
 
                   else
                     text "paused"
+                , text "; "
                 , button
                     [ E.onClick TogglePlay
                     ]
@@ -159,6 +179,9 @@ view model =
                     [ E.onClick <| ChangeVolume -0.1
                     ]
                     [ text "-" ]
+                , text "; "
+                , text "volume: "
+                , text <| String.fromFloat model.volume
                 ]
             , case model.selectedFile of
                 Nothing ->
@@ -176,12 +199,22 @@ view model =
     }
 
 
-type alias TimeUpdate =
-    { currentTime : Float
-    }
-
-
-timeUpdateDecoder : Decode.Decoder TimeUpdate
+timeUpdateDecoder : Decode.Decoder TimeData
 timeUpdateDecoder =
-    Decode.map TimeUpdate
-        (Decode.at [ "srcElement", "currentTime" ] Decode.float)
+    Decode.map2 TimeData
+        (Decode.at [ "target", "currentTime" ] Decode.float)
+        (Decode.at [ "target", "duration" ] Decode.float)
+
+
+valueChangeDecoder : (String -> Maybe a) -> Decode.Decoder a
+valueChangeDecoder fromString =
+    Decode.at [ "target", "value" ] Decode.string
+        |> Decode.andThen
+            (\str ->
+                case fromString str of
+                    Just parsed ->
+                        Decode.succeed parsed
+
+                    Nothing ->
+                        Decode.fail <| "Failed parsing value: " ++ str
+            )
