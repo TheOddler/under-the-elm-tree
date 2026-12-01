@@ -127,7 +127,8 @@ view model =
         body =
             [ input
                 [ A.type_ "file"
-                , A.accept "audio/*"
+                , -- Some files are considered video files, but they play just fine as audio, so allow them as well
+                  A.accept "audio/*,video/*"
                 , A.multiple False
                 , E.on "change" (Decode.map OnFileSelected File.inputSingleFileDecoder)
                 ]
