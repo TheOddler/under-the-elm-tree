@@ -69,8 +69,8 @@ subscriptions _ =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     let
-        seekCmd time =
-            Ports.setProperty
+        seekAction time =
+            Ports.SetProperty
                 { elementId = audioId
                 , propertyName = "currentTime"
                 , value = Encode.float time
@@ -82,13 +82,13 @@ update msg model =
 
         OnFileSelected file ->
             ( { model | selectedFile = Just file }
-            , Cmd.batch
-                [ Ports.setProperty
+            , Ports.doInJs
+                [ Ports.SetProperty
                     { elementId = audioId
                     , propertyName = "src"
                     , value = file.raw
                     }
-                , seekCmd 15
+                , seekAction 15
                 ]
             )
 
@@ -104,21 +104,23 @@ update msg model =
 
         SeekTo time ->
             ( model
-            , seekCmd time
+            , Ports.doInJs [ seekAction time ]
             )
 
         TogglePlay ->
             ( model
-            , Ports.callFunction
-                { elementId = audioId
-                , functionName =
-                    if model.play then
-                        "pause"
+            , Ports.doInJs
+                [ Ports.CallFunction
+                    { elementId = audioId
+                    , functionName =
+                        if model.play then
+                            "pause"
 
-                    else
-                        "play"
-                , parameters = []
-                }
+                        else
+                            "play"
+                    , parameters = []
+                    }
+                ]
             )
 
         OnPlayingChanged playing ->
@@ -161,7 +163,7 @@ view model =
             , audio
                 [ A.id audioId
                 , A.controls False -- I'll add my own
-                , A.autoplay model.play
+                , A.autoplay True
                 , A.property "volume" <| Encode.float model.volume
                 , E.on "timeupdate"
                     (fromTargetDecoder "currentTime" Decode.float

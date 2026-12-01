@@ -14,24 +14,62 @@
 
 <body>
   <script type="text/javascript">
+    /**
+     * @typedef {Object} CallFunction
+     * @property {"CallFunction"} action
+     * @property {string} elementId
+     * @property {string} functionName
+     * @property {unknown[]} parameters
+     *
+     * @typedef {Object} SetProperty
+     * @property {"SetProperty"} action
+     * @property {string} elementId
+     * @property {string} propertyName
+     * @property {unknown} value
+     *
+     * @typedef {CallFunction | SetProperty} JSAction
+     */
+
+    /**
+     * @param {JSAction} action
+     */
+    function handleAction(action) {
+      console.log("handleAction", action);
+      const element = document.getElementById(action.elementId);
+      if (!element) {
+        console.error("Element not found", action.elementId);
+        return;
+      }
+      switch (action.action) {
+        case "CallFunction":
+          element[action.functionName](...action.parameters);
+          break;
+
+        case "SetProperty":
+          // A special case for setting src, as that might be a file/blob:
+          if (action.propertyName === "src") {
+            // Only revoke blobs, don't want to remove normal urls.
+            if (element.src.startsWith("blob:")) URL.revokeObjectURL(element.src);
+            // URL.createObjectURL always creates a new url, even for the same file, so we can't check if we're setting the same file again.
+            element.src = action.value instanceof File ? URL.createObjectURL(action.value) : action.value;
+          }
+          else {
+            element[action.propertyName] = action.value;
+          }
+          break;
+      }
+    }
+
     try {
       var app = Elm.Main.init();
-      app.ports.callFunction.subscribe(function ({ elementId, functionName, parameters }) {
-        console.log("callFunction", elementId, functionName, parameters);
-        document.getElementById(elementId)[functionName](...parameters);
-      });
-      app.ports.setProperty.subscribe(function ({ elementId, propertyName, value }) {
-        console.log("setProperty", elementId, propertyName, value);
-        const element = document.getElementById(elementId);
-        // A special case for setting src to a file:
-        if (propertyName === "src" && value instanceof File) {
-          // URL.createObjectURL always creates a new url, even for the same file, so there's no point in checking if I'm setting the same file again.
-          // Only revoke blobs, don't want to remove normal urls.
-          if (element.src.startsWith("blob:")) URL.revokeObjectURL(element.src);
-          element.src = URL.createObjectURL(value);
-        }
-        else {
-          element[propertyName] = value;
+      app.ports.doInJsPort.subscribe(function (actions) {
+        console.log("doInJsPort", actions);
+        for (const action of actions) {
+          try {
+            handleAction(action)
+          } catch (err) {
+            console.error("Action failed", action, "with error", err);
+          }
         }
       });
 
