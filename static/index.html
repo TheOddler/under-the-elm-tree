@@ -16,6 +16,24 @@
   <script type="text/javascript">
     try {
       var app = Elm.Main.init();
+      app.ports.callFunction.subscribe(function ({ elementId, functionName, parameters }) {
+        console.log("callFunction", elementId, functionName, parameters);
+        document.getElementById(elementId)[functionName](...parameters);
+      });
+      app.ports.setProperty.subscribe(function ({ elementId, propertyName, value }) {
+        console.log("setProperty", elementId, propertyName, value);
+        const element = document.getElementById(elementId);
+        // A special case for setting src to a file:
+        if (propertyName === "src" && value instanceof File) {
+          // URL.createObjectURL always creates a new url, even for the same file, so there's no point in checking if I'm setting the same file again.
+          // Only revoke blobs, don't want to remove normal urls.
+          if (element.src.startsWith("blob:")) URL.revokeObjectURL(element.src);
+          element.src = URL.createObjectURL(value);
+        }
+        else {
+          element[propertyName] = value;
+        }
+      });
 
       const audio = document.querySelector("audio");
       console.log(audio);
