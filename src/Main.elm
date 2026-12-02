@@ -176,10 +176,6 @@ view model =
                 , E.on "play" (Decode.succeed <| OnPlayingChanged True)
                 , E.on "pause" (Decode.succeed <| OnPlayingChanged False)
                 , E.on "volumechange" (Decode.map OnVolumeChanged Decode.float)
-
-                -- Events to (maybe) add:
-                -- loadeddata
-                -- loadedmetadata
                 ]
                 []
             , input
