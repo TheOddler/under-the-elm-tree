@@ -1,8 +1,54 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100svw;
+  height: 100svh;
+  overflow-x: hidden;
+}
+
 body {
   background: black;
   color: white;
+  margin: 0;
+  padding: 0.5rem;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-#audio-player audio {
+.hidden {
+  display: none;
+}
+
+.grow {
+  flex-grow: 1;
+}
+
+.buttons-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+
+  button {
+    &.small {
+      font-size: 1rem;
+    }
+
+    &.medium {
+      font-size: 3rem;
+    }
+
+    &.large {
+      font-size: 5rem;
+    }
+  }
+}
+
+.fill-width {
   width: 100%;
 }

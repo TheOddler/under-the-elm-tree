@@ -20,8 +20,7 @@ type alias Model =
     { selectedFile : Maybe File
     , currentTime : Float
     , duration : Float
-    , volume : Float
-    , play : Bool
+    , playing : Bool
     }
 
 
@@ -45,8 +44,6 @@ type Msg
     | SeekTo Float
     | TogglePlay
     | OnPlayingChanged Bool
-    | ChangeVolume Float
-    | OnVolumeChanged Float
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
@@ -54,8 +51,7 @@ init _ _ _ =
     ( { selectedFile = Nothing
       , currentTime = 0
       , duration = 0
-      , volume = 1
-      , play = True
+      , playing = False
       }
     , Cmd.none
     )
@@ -103,7 +99,8 @@ update msg model =
             )
 
         SeekTo time ->
-            ( model
+            ( -- This is just an optimistic update of the Elm model, we still need the Cmd, and we'll get an time update from the element for the real value
+              { model | currentTime = time }
             , Ports.doInJs [ seekAction time ]
             )
 
@@ -113,7 +110,7 @@ update msg model =
                 [ Ports.CallFunction
                     { elementId = audioId
                     , functionName =
-                        if model.play then
+                        if model.playing then
                             "pause"
 
                         else
@@ -124,17 +121,7 @@ update msg model =
             )
 
         OnPlayingChanged playing ->
-            ( { model | play = playing }
-            , Cmd.none
-            )
-
-        ChangeVolume amount ->
-            ( { model | volume = clamp 0 1 (model.volume + amount) }
-            , Cmd.none
-            )
-
-        OnVolumeChanged newVolume ->
-            ( { model | volume = newVolume }
+            ( { model | playing = playing }
             , Cmd.none
             )
 
@@ -144,6 +131,11 @@ audioId =
     "audio-player"
 
 
+fileSelectorId : String
+fileSelectorId =
+    "file-selector"
+
+
 view : Model -> Browser.Document Msg
 view model =
     let
@@ -151,8 +143,11 @@ view model =
             "Under the Elm tree"
 
         body =
-            [ input
+            [ -- Some hidden elements that we'll control with other elements
+              input
                 [ A.type_ "file"
+                , A.id fileSelectorId
+                , A.class "hidden"
                 , -- Some files are considered video files, but they play just fine as audio, so allow them as well
                   A.accept "audio/*,video/*"
                 , A.multiple False
@@ -162,9 +157,9 @@ view model =
                 ]
             , audio
                 [ A.id audioId
-                , A.controls False -- I'll add my own
+                , A.class "hidden"
+                , A.controls False
                 , A.autoplay True
-                , A.property "volume" <| Encode.float model.volume
                 , E.on "timeupdate"
                     (fromTargetDecoder "currentTime" Decode.float
                         |> Decode.map OnTimeUpdate
@@ -175,11 +170,85 @@ view model =
                     )
                 , E.on "play" (Decode.succeed <| OnPlayingChanged True)
                 , E.on "pause" (Decode.succeed <| OnPlayingChanged False)
-                , E.on "volumechange" (Decode.map OnVolumeChanged Decode.float)
                 ]
                 []
-            , input
+            , -- Top Menu
+              div [ A.class "buttons-row" ]
+                [ div [ A.class "grow" ] []
+                , label [ A.for fileSelectorId ]
+                    [ i [ A.class "fa-solid fa-folder-open" ] []
+                    , text " "
+                    , text <|
+                        case model.selectedFile of
+                            Nothing ->
+                                "Choose file"
+
+                            Just _ ->
+                                "Change file"
+                    ]
+                ]
+            , -- Middle
+              div [ A.class "grow" ] []
+            , label [ A.for fileSelectorId ]
+                [ case model.selectedFile of
+                    Nothing ->
+                        div [] [ text "Select file please" ]
+
+                    Just selectedFile ->
+                        div []
+                            [ text "Playing: "
+                            , text selectedFile.name
+                            ]
+                ]
+            , div [ A.class "grow" ] []
+            , -- Playback buttons
+              let
+                seekButton mult seconds label =
+                    button
+                        [ E.onClick <| SeekTo (model.currentTime + seconds * mult)
+                        , A.class "medium"
+                        ]
+                        [ text <| signLabel mult ++ label ]
+
+                hoursToSecs h =
+                    h * 60 * 60
+
+                minsToSecs m =
+                    m * 60
+
+                signLabel mult =
+                    if mult > 0 then
+                        "+"
+
+                    else
+                        "-"
+
+                seekButtons mult =
+                    [ seekButton mult (hoursToSecs 1) "1h"
+                    , seekButton mult (minsToSecs 10) "10m"
+                    , seekButton mult 15 "15s"
+                    ]
+
+                playButton =
+                    button
+                        [ E.onClick TogglePlay
+                        , A.class "large"
+                        ]
+                        [ if model.playing then
+                            i [ A.class "fa-solid fa-pause" ] []
+
+                          else
+                            i [ A.class "fa-solid fa-play" ] []
+                        ]
+              in
+              div [ A.class "buttons-row" ] <|
+                List.reverse (seekButtons -1)
+                    ++ playButton
+                    :: seekButtons 1
+            , -- Progress bar
+              input
                 [ A.type_ "range"
+                , A.class "fill-width"
                 , A.min "0"
                 , A.max <| String.fromFloat model.duration
                 , A.value <| String.fromFloat model.currentTime
@@ -187,41 +256,28 @@ view model =
                 ]
                 []
             , div []
-                [ text <| String.fromFloat model.currentTime
-                , text " of "
-                , text <| String.fromFloat model.duration
-                , text "; "
-                , if model.play then
-                    text "playing"
+                [ let
+                    totalSeconds =
+                        round model.currentTime
 
-                  else
-                    text "paused"
-                , text "; "
-                , button
-                    [ E.onClick TogglePlay
-                    ]
-                    [ text "toggle play" ]
-                , button
-                    [ E.onClick <| ChangeVolume 0.1
-                    ]
-                    [ text "+" ]
-                , button
-                    [ E.onClick <| ChangeVolume -0.1
-                    ]
-                    [ text "-" ]
-                , text "; "
-                , text "volume: "
-                , text <| String.fromFloat model.volume
+                    hours =
+                        totalSeconds // (60 * 60)
+
+                    minutes =
+                        (totalSeconds - hours * 60 * 60) // 60
+
+                    seconds =
+                        modBy 60 totalSeconds
+
+                    showInt i =
+                        if i < 10 then
+                            "0" ++ String.fromInt i
+
+                        else
+                            String.fromInt i
+                  in
+                  text <| showInt hours ++ ":" ++ showInt minutes ++ ":" ++ showInt seconds
                 ]
-            , case model.selectedFile of
-                Nothing ->
-                    div [] [ text "No file selected." ]
-
-                Just file ->
-                    div []
-                        [ text "File selected: "
-                        , text file.name
-                        ]
             ]
     in
     { title = title
