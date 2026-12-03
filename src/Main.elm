@@ -148,8 +148,9 @@ view model =
                 [ A.type_ "file"
                 , A.id fileSelectorId
                 , A.class "hidden"
-                , -- Some files are considered video files, but they play just fine as audio, so allow them as well
-                  A.accept "audio/*,video/*"
+                , -- Some files are considered video files, but they play just fine as audio, so allow them as well.
+                  -- Don't use `audio/*,video/*` because then it asks to record audio and/or use the camera.
+                  A.accept ".aac,.aif,.aiff,.amr,.flac,.m4a,.m4b,.mid,.midi,.mp3,.oga,.ogg,.opus,.wav,.weba,.avi,.m2v,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.webm,.wmv"
                 , A.multiple False
                 , E.on "change" (Decode.map OnFileSelected File.inputSingleFileDecoder)
                 ]
