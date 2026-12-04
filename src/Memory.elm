@@ -11,7 +11,9 @@ type alias PlaySession =
 
 
 type alias FileInfo =
-    { playSessions : List PlaySession
+    { -- Stable current time that I'll try to never change, so if I move away from playSessions as a concept I won't loose progress
+      currentTime : Float
+    , playSessions : List PlaySession
     , -- Used to guess files when they are renamed
       type_ : String
     , size : Int
@@ -78,7 +80,14 @@ update file event memory =
         finish : List PlaySession -> Memory
         finish playSessions =
             Dict.insert file.name
-                { playSessions = playSessions
+                { currentTime =
+                    case event of
+                        Play { time } ->
+                            time
+
+                        Seek { to } ->
+                            to
+                , playSessions = playSessions
                 , type_ = file.type_
                 , size = file.size
                 }
