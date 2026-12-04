@@ -189,63 +189,67 @@ view model =
                     ]
                 ]
             , -- Middle
-              div [ A.class "grow" ] []
-            , label [ A.for fileSelectorId ]
+              label
+                [ A.for fileSelectorId
+                , A.class "open-file-button grow fill-width"
+                , A.class <|
+                    case model.selectedFile of
+                        Nothing ->
+                            ""
+
+                        Just _ ->
+                            "playing"
+                ]
                 [ case model.selectedFile of
                     Nothing ->
-                        div [] [ text "Select file please" ]
+                        div []
+                            [ i [ A.class "fa-solid fa-folder-open" ] []
+                            , text " Select file please"
+                            ]
 
                     Just selectedFile ->
                         div []
-                            [ text "Playing: "
+                            [ i [ A.class "fa-solid fa-compact-disc" ] []
+                            , text " Playing: "
                             , text selectedFile.name
                             ]
                 ]
-            , div [ A.class "grow" ] []
-            , -- Playback buttons
+            , -- Play/pause toggle
+              div [ A.class "buttons-row" ]
+                [ button
+                    [ E.onClick TogglePlay
+                    , A.class "large"
+                    ]
+                    [ if model.playing then
+                        i [ A.class "fa-solid fa-pause" ] []
+
+                      else
+                        i [ A.class "fa-solid fa-play" ] []
+                    ]
+                ]
+            , -- Seek buttons
               let
-                seekButton mult seconds label =
+                seekButton seconds faClass =
                     button
-                        [ E.onClick <| SeekTo (model.currentTime + seconds * mult)
-                        , A.class "medium"
+                        [ E.onClick <| SeekTo (model.currentTime + seconds)
+                        , A.class "small"
                         ]
-                        [ text <| signLabel mult ++ label ]
+                        [ i [ A.class "fa-solid", A.class faClass ] [] ]
 
                 hoursToSecs h =
                     h * 60 * 60
 
                 minsToSecs m =
                     m * 60
-
-                signLabel mult =
-                    if mult > 0 then
-                        "+"
-
-                    else
-                        "-"
-
-                seekButtons mult =
-                    [ seekButton mult (hoursToSecs 1) "1h"
-                    , seekButton mult (minsToSecs 10) "10m"
-                    , seekButton mult 15 "15s"
-                    ]
-
-                playButton =
-                    button
-                        [ E.onClick TogglePlay
-                        , A.class "large"
-                        ]
-                        [ if model.playing then
-                            i [ A.class "fa-solid fa-pause" ] []
-
-                          else
-                            i [ A.class "fa-solid fa-play" ] []
-                        ]
               in
-              div [ A.class "buttons-row" ] <|
-                List.reverse (seekButtons -1)
-                    ++ playButton
-                    :: seekButtons 1
+              div [ A.class "buttons-row" ]
+                [ seekButton (hoursToSecs -1) "fa-angles-left"
+                , seekButton (minsToSecs -10) "fa-chevron-left"
+                , seekButton -15 "fa-caret-left"
+                , seekButton 15 "fa-caret-right"
+                , seekButton (minsToSecs 10) "fa-chevron-right"
+                , seekButton (hoursToSecs 1) "fa-angles-right"
+                ]
             , -- Progress bar
               input
                 [ A.type_ "range"
