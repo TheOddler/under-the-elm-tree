@@ -62,7 +62,14 @@
     }
 
     try {
-      var app = Elm.Main.init();
+      var app = Elm.Main.init({
+        flags: {
+          memory: localStorage.getItem('memory')
+        }
+      });
+      app.ports.setLocalStorage.subscribe(function (keyAndData) {
+        localStorage.setItem(keyAndData.key, keyAndData.data);
+      });
       app.ports.doInJsPort.subscribe(function (actions) {
         console.log("doInJsPort", actions);
         for (const action of actions) {

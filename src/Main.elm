@@ -15,7 +15,8 @@ import Url
 
 
 type alias Flags =
-    ()
+    { memory : Maybe String
+    }
 
 
 type alias Model =
@@ -24,6 +25,7 @@ type alias Model =
     , duration : Float
     , playing : Bool
     , memory : Memory
+    , errors : List String
     }
 
 
@@ -50,12 +52,36 @@ type Msg
 
 
 init : Flags -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
-init _ _ _ =
+init flags _ _ =
+    let
+        decodeFlag : Maybe String -> Decode.Decoder a -> ( Maybe a, List String )
+        decodeFlag mFlagValue decoder =
+            case mFlagValue of
+                Nothing ->
+                    ( Nothing, [] )
+
+                Just flagValue ->
+                    case Decode.decodeString decoder flagValue of
+                        Ok parsedRoots ->
+                            ( Just parsedRoots, [] )
+
+                        Err err ->
+                            ( Nothing, [ Decode.errorToString err ] )
+
+        withFallback : a -> ( Maybe a, List String ) -> ( a, List String )
+        withFallback fallback =
+            Tuple.mapFirst (Maybe.withDefault fallback)
+
+        ( memory, memoryDecodeErrors ) =
+            decodeFlag flags.memory Memory.decode
+                |> withFallback Dict.empty
+    in
     ( { selectedFile = Nothing
       , currentTime = 0
       , duration = 0
       , playing = False
-      , memory = Memory.empty
+      , memory = memory
+      , errors = memoryDecodeErrors
       }
     , Cmd.none
     )
@@ -114,6 +140,12 @@ update msg model =
             )
 
         OnFileSelected file ->
+            let
+                startTime =
+                    Dict.get file.name model.memory
+                        |> Maybe.map .currentTime
+                        |> Maybe.withDefault 0
+            in
             ( { model | selectedFile = Just file }
             , Ports.doInJs
                 [ Ports.SetProperty
@@ -121,16 +153,23 @@ update msg model =
                     , propertyName = "src"
                     , value = file.raw
                     }
-                , seekAction 15
+                , seekAction startTime
                 ]
             )
 
         OnTimeUpdate time ->
+            let
+                newMemory =
+                    updateMemory <| Memory.Play { time = time }
+            in
             ( { model
                 | currentTime = time
-                , memory = updateMemory <| Memory.Play { time = time }
+                , memory = newMemory
               }
-            , Cmd.none
+            , Ports.setLocalStorage
+                { key = "memory"
+                , data = Encode.encode 0 <| Memory.encode newMemory
+                }
             )
 
         OnDurationChange duration ->

@@ -3,6 +3,15 @@ port module Ports exposing (..)
 import Json.Encode as Encode
 
 
+type alias LocalStorageKeyAndData =
+    { key : String
+    , data : String
+    }
+
+
+port setLocalStorage : LocalStorageKeyAndData -> Cmd msg
+
+
 type JSAction
     = CallFunction
         { elementId : String
