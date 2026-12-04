@@ -38,11 +38,11 @@ main =
 
 type Msg
     = NoOp
+    | SeekTo Float
+    | TogglePlay
     | OnFileSelected File
     | OnTimeUpdate Float
     | OnDurationChange Float
-    | SeekTo Float
-    | TogglePlay
     | OnPlayingChanged Bool
 
 
@@ -76,28 +76,6 @@ update msg model =
         NoOp ->
             ( model, Cmd.none )
 
-        OnFileSelected file ->
-            ( { model | selectedFile = Just file }
-            , Ports.doInJs
-                [ Ports.SetProperty
-                    { elementId = audioId
-                    , propertyName = "src"
-                    , value = file.raw
-                    }
-                , seekAction 15
-                ]
-            )
-
-        OnTimeUpdate time ->
-            ( { model | currentTime = time }
-            , Cmd.none
-            )
-
-        OnDurationChange duration ->
-            ( { model | duration = duration }
-            , Cmd.none
-            )
-
         SeekTo time ->
             ( -- This is just an optimistic update of the Elm model, we still need the Cmd, and we'll get an time update from the element for the real value
               { model | currentTime = time }
@@ -118,6 +96,28 @@ update msg model =
                     , parameters = []
                     }
                 ]
+            )
+
+        OnFileSelected file ->
+            ( { model | selectedFile = Just file }
+            , Ports.doInJs
+                [ Ports.SetProperty
+                    { elementId = audioId
+                    , propertyName = "src"
+                    , value = file.raw
+                    }
+                , seekAction 15
+                ]
+            )
+
+        OnTimeUpdate time ->
+            ( { model | currentTime = time }
+            , Cmd.none
+            )
+
+        OnDurationChange duration ->
+            ( { model | duration = duration }
+            , Cmd.none
             )
 
         OnPlayingChanged playing ->
