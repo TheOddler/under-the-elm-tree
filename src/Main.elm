@@ -193,8 +193,7 @@ view model =
                 []
             , -- Top Menu
               div [ A.class "row" ]
-                [ div [ A.class "grow" ] []
-                , label [ A.for fileSelectorId ]
+                [ label [ A.for fileSelectorId ]
                     [ i [ A.class "fa-solid fa-folder-open" ] []
                     , text " "
                     , text <|
@@ -205,6 +204,7 @@ view model =
                             Just _ ->
                                 "Change file"
                     ]
+                , div [ A.class "grow" ] []
                 ]
             , -- Middle
               div [ A.class "row grow" ]
