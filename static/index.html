@@ -80,6 +80,9 @@
           }
         }
       });
+      window.addEventListener("beforeunload", function (event) {
+        app.ports.windowBeforeUnload.send(event);
+      });
 
       const audio = document.querySelector("audio");
       console.log(audio);

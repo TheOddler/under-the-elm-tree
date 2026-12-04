@@ -11,6 +11,7 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 import Memory exposing (Memory)
 import Ports
+import Time
 import Url
 
 
@@ -45,6 +46,7 @@ type Msg
     = NoOp
     | SeekTo Float
     | TogglePlay
+    | SaveMemory
     | OnFileSelected File
     | OnTimeUpdate Float
     | OnDurationChange Float
@@ -89,7 +91,10 @@ init flags _ _ =
 
 subscriptions : Model -> Sub Msg
 subscriptions _ =
-    Sub.none
+    Sub.batch
+        [ Time.every (30 * 1000) <| \_ -> SaveMemory
+        , Ports.windowBeforeUnload <| \_ -> SaveMemory
+        ]
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -109,6 +114,12 @@ update msg model =
 
                 Nothing ->
                     model.memory
+
+        saveCmd memory =
+            Ports.setLocalStorage
+                { key = "memory"
+                , data = Encode.encode 0 <| Memory.encode memory
+                }
     in
     case msg of
         NoOp ->
@@ -139,6 +150,11 @@ update msg model =
                 ]
             )
 
+        SaveMemory ->
+            ( model
+            , saveCmd model.memory
+            )
+
         OnFileSelected file ->
             let
                 startTime =
@@ -158,18 +174,11 @@ update msg model =
             )
 
         OnTimeUpdate time ->
-            let
-                newMemory =
-                    updateMemory <| Memory.Play { time = time }
-            in
             ( { model
                 | currentTime = time
-                , memory = newMemory
+                , memory = updateMemory <| Memory.Play { time = time }
               }
-            , Ports.setLocalStorage
-                { key = "memory"
-                , data = Encode.encode 0 <| Memory.encode newMemory
-                }
+            , Cmd.none
             )
 
         OnDurationChange duration ->

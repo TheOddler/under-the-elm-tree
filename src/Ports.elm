@@ -12,6 +12,9 @@ type alias LocalStorageKeyAndData =
 port setLocalStorage : LocalStorageKeyAndData -> Cmd msg
 
 
+port windowBeforeUnload : (Encode.Value -> msg) -> Sub msg
+
+
 type JSAction
     = CallFunction
         { elementId : String
