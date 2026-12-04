@@ -303,42 +303,6 @@ view model =
                             ]
                                 ++ List.map mkBookmark fileInfo.playSessions
                 ]
-            , -- Play/pause toggle
-              div [ A.class "row" ]
-                [ button
-                    [ E.onClick TogglePlay
-                    , A.class "large"
-                    ]
-                    [ if model.playing then
-                        i [ A.class "fa-solid fa-pause" ] []
-
-                      else
-                        i [ A.class "fa-solid fa-play" ] []
-                    ]
-                ]
-            , -- Seek buttons
-              let
-                seekButton seconds faClass =
-                    button
-                        [ E.onClick <| SeekTo (model.currentTime + seconds)
-                        , A.class "small"
-                        ]
-                        [ i [ A.class "fa-solid", A.class faClass ] [] ]
-
-                hoursToSecs h =
-                    h * 60 * 60
-
-                minsToSecs m =
-                    m * 60
-              in
-              div [ A.class "row" ]
-                [ seekButton (hoursToSecs -1) "fa-angles-left"
-                , seekButton (minsToSecs -10) "fa-chevron-left"
-                , seekButton -15 "fa-caret-left"
-                , seekButton 15 "fa-caret-right"
-                , seekButton (minsToSecs 10) "fa-chevron-right"
-                , seekButton (hoursToSecs 1) "fa-angles-right"
-                ]
             , -- Progress bar
               input
                 [ A.type_ "range"
@@ -350,6 +314,41 @@ view model =
                 ]
                 []
             , div [] [ text <| showSecondsAsTime model.currentTime ]
+            , -- Play & Seek
+              let
+                playButton =
+                    button
+                        [ E.onClick TogglePlay
+                        , A.class "play"
+                        ]
+                        [ if model.playing then
+                            i [ A.class "fa-solid fa-pause" ] []
+
+                          else
+                            i [ A.class "fa-solid fa-play" ] []
+                        ]
+
+                seekButton seconds faClass =
+                    button
+                        [ E.onClick <| SeekTo (model.currentTime + seconds)
+                        ]
+                        [ i [ A.class "fa-solid", A.class faClass ] [] ]
+
+                hoursToSecs h =
+                    h * 60 * 60
+
+                minsToSecs m =
+                    m * 60
+              in
+              div [ A.class "play-and-seek" ]
+                [ playButton
+                , seekButton 15 "fa-caret-right"
+                , seekButton (minsToSecs 10) "fa-chevron-right"
+                , seekButton (hoursToSecs 1) "fa-angles-right"
+                , seekButton (hoursToSecs -1) "fa-angles-left"
+                , seekButton (minsToSecs -10) "fa-chevron-left"
+                , seekButton -15 "fa-caret-left"
+                ]
             ]
     in
     { title = title

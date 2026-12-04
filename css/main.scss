@@ -59,6 +59,30 @@ label[for] {
   }
 }
 
+.play-and-seek {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 5pt;
+  width: 100%;
+
+  .play {
+    grid-column: 1 / span 1;
+    grid-row: 1 / span 2;
+  }
+
+  button {
+    aspect-ratio: 1 / 1;
+
+    // This together with font-size: 50cqh nicely scales the fa icons
+    container-type: size;
+
+    i {
+      font-size: 50cqh;
+    }
+  }
+}
+
 button {
   &.small {
     font-size: 2rem;
