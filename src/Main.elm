@@ -238,13 +238,9 @@ view model =
                         model.selectedFile
                             |> Maybe.andThen (\file -> Dict.get file.name model.memory)
 
-                    viewEvent session =
-                        div []
-                            [ text <|
-                                "Play "
-                                    ++ showSecondsAsTime session.start
-                                    ++ " - "
-                                    ++ showSecondsAsTime session.end
+                    mkBookmark session =
+                        button [ E.onClick <| SeekTo session.end ]
+                            [ text <| showSecondsAsTime session.end
                             ]
                   in
                   case mMemory of
@@ -252,9 +248,12 @@ view model =
                         text ""
 
                     Just fileInfo ->
-                        div [ A.class "dont-shrink monospace" ] <|
-                            text "Time memory:"
-                                :: List.map viewEvent fileInfo.playSessions
+                        div [ A.class "dont-shrink monospace flex-column" ] <|
+                            [ p [] [ text "Time:" ]
+                            , p [] [ text (showSecondsAsTime fileInfo.currentTime) ]
+                            , p [ A.class "flex-column" ] [ text "Bookmarks:" ]
+                            ]
+                                ++ List.map mkBookmark fileInfo.playSessions
                 ]
             , -- Play/pause toggle
               div [ A.class "row" ]

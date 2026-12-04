@@ -49,6 +49,16 @@ label[for] {
   width: 100%;
 }
 
+.flex-column {
+  display: flex;
+  flex-direction: column;
+
+  >* {
+    // Margins don't overlap in flexbox, so disable them
+    margin: 0;
+  }
+}
+
 button {
   &.small {
     font-size: 2rem;
