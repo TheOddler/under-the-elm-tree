@@ -13,11 +13,12 @@ body {
   background: black;
   color: white;
   margin: 0;
-  padding: 1rem 0.5rem;
+  padding: 10pt;
 
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 1rem;
 }
 
@@ -35,24 +36,30 @@ label[for] {
   flex-grow: 1;
 }
 
-.buttons-row {
+.dont-shrink {
+  flex-shrink: 0;
+}
+
+.row {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
+  justify-content: center;
   gap: 0.5rem;
+  width: 100%;
+}
 
-  button {
-    &.small {
-      font-size: 2rem;
-    }
+button {
+  &.small {
+    font-size: 2rem;
+  }
 
-    &.medium {
-      font-size: 4rem;
-    }
+  &.medium {
+    font-size: 4rem;
+  }
 
-    &.large {
-      font-size: 6rem;
-    }
+  &.large {
+    font-size: 6rem;
   }
 }
 
@@ -71,4 +78,8 @@ label[for] {
   &.playing {
     background-color: darkgreen;
   }
+}
+
+.monospace {
+  font-family: "monospace";
 }

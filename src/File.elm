@@ -4,8 +4,12 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 
 
+type alias Name =
+    String
+
+
 type alias File =
-    { name : String
+    { name : Name
     , size : Int
     , type_ : String
     , lastModified : Int

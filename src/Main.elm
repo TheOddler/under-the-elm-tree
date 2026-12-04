@@ -2,12 +2,14 @@ module Main exposing (Msg(..), main, update, view)
 
 import Browser
 import Browser.Navigation as Nav
+import Dict
 import File exposing (File)
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as E
 import Json.Decode as Decode
 import Json.Encode as Encode
+import Memory exposing (Memory)
 import Ports
 import Url
 
@@ -21,6 +23,7 @@ type alias Model =
     , currentTime : Float
     , duration : Float
     , playing : Bool
+    , memory : Memory
     }
 
 
@@ -52,6 +55,7 @@ init _ _ _ =
       , currentTime = 0
       , duration = 0
       , playing = False
+      , memory = Memory.empty
       }
     , Cmd.none
     )
@@ -71,14 +75,25 @@ update msg model =
                 , propertyName = "currentTime"
                 , value = Encode.float time
                 }
+
+        updateMemory playSession =
+            case model.selectedFile of
+                Just file ->
+                    Memory.update file playSession model.memory
+
+                Nothing ->
+                    model.memory
     in
     case msg of
         NoOp ->
             ( model, Cmd.none )
 
         SeekTo time ->
-            ( -- This is just an optimistic update of the Elm model, we still need the Cmd, and we'll get an time update from the element for the real value
-              { model | currentTime = time }
+            ( { model
+                | -- This is just an optimistic update of the Elm model, we still need the Cmd, and we'll get an time update from the element for the real value
+                  currentTime = time
+                , memory = updateMemory <| Memory.Seek { to = time }
+              }
             , Ports.doInJs [ seekAction time ]
             )
 
@@ -111,7 +126,10 @@ update msg model =
             )
 
         OnTimeUpdate time ->
-            ( { model | currentTime = time }
+            ( { model
+                | currentTime = time
+                , memory = updateMemory <| Memory.Play { time = time }
+              }
             , Cmd.none
             )
 
@@ -174,7 +192,7 @@ view model =
                 ]
                 []
             , -- Top Menu
-              div [ A.class "buttons-row" ]
+              div [ A.class "row" ]
                 [ div [ A.class "grow" ] []
                 , label [ A.for fileSelectorId ]
                     [ i [ A.class "fa-solid fa-folder-open" ] []
@@ -189,33 +207,57 @@ view model =
                     ]
                 ]
             , -- Middle
-              label
-                [ A.for fileSelectorId
-                , A.class "open-file-button grow fill-width"
-                , A.class <|
-                    case model.selectedFile of
+              div [ A.class "row grow" ]
+                [ label
+                    [ A.for fileSelectorId
+                    , A.class "open-file-button grow"
+                    , A.class <|
+                        case model.selectedFile of
+                            Nothing ->
+                                ""
+
+                            Just _ ->
+                                "playing"
+                    ]
+                    [ case model.selectedFile of
                         Nothing ->
-                            ""
+                            div []
+                                [ i [ A.class "fa-solid fa-folder-open" ] []
+                                , text " Select file please"
+                                ]
 
-                        Just _ ->
-                            "playing"
-                ]
-                [ case model.selectedFile of
+                        Just selectedFile ->
+                            div []
+                                [ i [ A.class "fa-solid fa-compact-disc" ] []
+                                , text " Playing: "
+                                , text selectedFile.name
+                                ]
+                    ]
+                , let
+                    mMemory =
+                        model.selectedFile
+                            |> Maybe.andThen (\file -> Dict.get file.name model.memory)
+
+                    viewEvent session =
+                        div []
+                            [ text <|
+                                "Play "
+                                    ++ showSecondsAsTime session.start
+                                    ++ " - "
+                                    ++ showSecondsAsTime session.end
+                            ]
+                  in
+                  case mMemory of
                     Nothing ->
-                        div []
-                            [ i [ A.class "fa-solid fa-folder-open" ] []
-                            , text " Select file please"
-                            ]
+                        text ""
 
-                    Just selectedFile ->
-                        div []
-                            [ i [ A.class "fa-solid fa-compact-disc" ] []
-                            , text " Playing: "
-                            , text selectedFile.name
-                            ]
+                    Just fileInfo ->
+                        div [ A.class "dont-shrink monospace" ] <|
+                            text "Time memory:"
+                                :: List.map viewEvent fileInfo.playSessions
                 ]
             , -- Play/pause toggle
-              div [ A.class "buttons-row" ]
+              div [ A.class "row" ]
                 [ button
                     [ E.onClick TogglePlay
                     , A.class "large"
@@ -242,7 +284,7 @@ view model =
                 minsToSecs m =
                     m * 60
               in
-              div [ A.class "buttons-row" ]
+              div [ A.class "row" ]
                 [ seekButton (hoursToSecs -1) "fa-angles-left"
                 , seekButton (minsToSecs -10) "fa-chevron-left"
                 , seekButton -15 "fa-caret-left"
@@ -260,29 +302,7 @@ view model =
                 , E.on "input" <| Decode.map SeekTo (valueChangeDecoder String.toFloat)
                 ]
                 []
-            , div []
-                [ let
-                    totalSeconds =
-                        round model.currentTime
-
-                    hours =
-                        totalSeconds // (60 * 60)
-
-                    minutes =
-                        (totalSeconds - hours * 60 * 60) // 60
-
-                    seconds =
-                        modBy 60 totalSeconds
-
-                    showInt i =
-                        if i < 10 then
-                            "0" ++ String.fromInt i
-
-                        else
-                            String.fromInt i
-                  in
-                  text <| showInt hours ++ ":" ++ showInt minutes ++ ":" ++ showInt seconds
-                ]
+            , div [] [ text <| showSecondsAsTime model.currentTime ]
             ]
     in
     { title = title
@@ -307,3 +327,28 @@ valueChangeDecoder fromString =
                     Nothing ->
                         Decode.fail <| "Failed parsing value: " ++ str
             )
+
+
+showSecondsAsTime : Float -> String
+showSecondsAsTime currentTime =
+    let
+        totalSeconds =
+            round currentTime
+
+        hours =
+            totalSeconds // (60 * 60)
+
+        minutes =
+            (totalSeconds - hours * 60 * 60) // 60
+
+        seconds =
+            modBy 60 totalSeconds
+
+        showInt i =
+            if i < 10 then
+                "0" ++ String.fromInt i
+
+            else
+                String.fromInt i
+    in
+    showInt hours ++ ":" ++ showInt minutes ++ ":" ++ showInt seconds
