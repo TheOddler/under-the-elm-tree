@@ -35,7 +35,6 @@
      * @param {JSAction} action
      */
     function handleAction(action) {
-      console.log("handleAction", action);
       const element = document.getElementById(action.elementId);
       if (!element) {
         console.error("Element not found", action.elementId);
@@ -71,7 +70,6 @@
         localStorage.setItem(keyAndData.key, keyAndData.data);
       });
       app.ports.doInJsPort.subscribe(function (actions) {
-        console.log("doInJsPort", actions);
         for (const action of actions) {
           try {
             handleAction(action)
@@ -82,23 +80,6 @@
       });
       window.addEventListener("beforeunload", function (event) {
         app.ports.windowBeforeUnload.send(event);
-      });
-
-      const audio = document.querySelector("audio");
-      console.log(audio);
-      audio.addEventListener("volumechange", (event) => {
-        console.log("audio event", event);
-      });
-
-      const fileInput = document.querySelector("input[type=\"file\"]");
-      fileInput.addEventListener("change", (event) => {
-        console.log("fileInput event", event);
-      });
-
-      const rangeInput = document.querySelector("input[type=\"range\"]");
-      rangeInput.addEventListener("change", (event) => {
-        console.log("rangeInput event", event);
-        console.log("rangeInput event.value", event.value);
       });
     } catch (e) {
       const div = document.createElement('div');
