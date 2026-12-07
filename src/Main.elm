@@ -254,11 +254,11 @@ view model =
                     ]
                 , div [ A.class "grow" ] []
                 ]
-            , -- Middle
-              div [ A.class "row grow" ]
+            , -- Display
+              div [ A.class "display" ]
                 [ label
                     [ A.for fileSelectorId
-                    , A.class "open-file-button grow"
+                    , A.class "title grow"
                     , A.class <|
                         case model.selectedFile of
                             Nothing ->
@@ -281,6 +281,7 @@ view model =
                                 , text selectedFile.name
                                 ]
                     ]
+                , div [] [ text "Bookmarks:" ]
                 , let
                     mMemory =
                         model.selectedFile
@@ -288,7 +289,8 @@ view model =
 
                     mkBookmark session =
                         button [ E.onClick <| SeekTo session.end ]
-                            [ text <| showSecondsAsTime session.end
+                            [ i [ A.class "fa-regular fa-bookmark" ] []
+                            , text <| showSecondsAsTime session.end
                             ]
                   in
                   case mMemory of
@@ -296,24 +298,28 @@ view model =
                         text ""
 
                     Just fileInfo ->
-                        div [ A.class "dont-shrink monospace flex-column" ] <|
-                            [ p [] [ text "Time:" ]
-                            , p [] [ text (showSecondsAsTime fileInfo.currentTime) ]
-                            , p [ A.class "flex-column" ] [ text "Bookmarks:" ]
-                            ]
-                                ++ List.map mkBookmark fileInfo.playSessions
+                        div [ A.class "bookmarks" ] <|
+                            List.map mkBookmark fileInfo.playSessions
+                , div [ A.class "time" ]
+                    [ text <| showSecondsAsTime model.currentTime ]
+                , -- Progress bar
+                  input
+                    [ A.type_ "range"
+                    , A.class "fill-width"
+                    , A.min "0"
+                    , A.max <| String.fromFloat model.duration
+                    , A.value <| String.fromFloat model.currentTime
+                    , E.on "input" <| Decode.map SeekTo (valueChangeDecoder String.toFloat)
+                    , -- Send some variables to css to do custom styling
+                      -- Note that using multiple calls to `A.attribute "style"` overwrite each other
+                      [ ( "duration", String.fromFloat model.duration ) ]
+                        |> List.map (\( var, val ) -> "--" ++ var ++ ": " ++ val)
+                        |> String.join "; "
+                        |> (\s -> s ++ ";")
+                        |> A.attribute "style"
+                    ]
+                    []
                 ]
-            , -- Progress bar
-              input
-                [ A.type_ "range"
-                , A.class "fill-width"
-                , A.min "0"
-                , A.max <| String.fromFloat model.duration
-                , A.value <| String.fromFloat model.currentTime
-                , E.on "input" <| Decode.map SeekTo (valueChangeDecoder String.toFloat)
-                ]
-                []
-            , div [] [ text <| showSecondsAsTime model.currentTime ]
             , -- Play & Seek
               let
                 playButton =
