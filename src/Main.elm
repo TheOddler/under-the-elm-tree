@@ -344,13 +344,17 @@ view model =
                     m * 60
               in
               div [ A.class "play-and-seek" ]
-                [ playButton
+                [ div [ A.class "label" ] [ text "PLAY/PAUSE" ]
+                , div [ A.class "label" ] [ text "15s" ]
+                , div [ A.class "label" ] [ text "10m" ]
+                , div [ A.class "label" ] [ text "1h" ]
+                , playButton
                 , seekButton 15 "fa-caret-right"
                 , seekButton (minsToSecs 10) "fa-chevron-right"
                 , seekButton (hoursToSecs 1) "fa-angles-right"
-                , seekButton (hoursToSecs -1) "fa-angles-left"
-                , seekButton (minsToSecs -10) "fa-chevron-left"
                 , seekButton -15 "fa-caret-left"
+                , seekButton (minsToSecs -10) "fa-chevron-left"
+                , seekButton (hoursToSecs -1) "fa-angles-left"
                 ]
             ]
     in

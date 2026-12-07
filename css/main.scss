@@ -1,5 +1,6 @@
 * {
   box-sizing: border-box;
+  font-family: sans-serif;
   interpolate-size: allow-keywords;
   transition-behavior: allow-discrete;
 }
@@ -12,10 +13,9 @@ body {
 }
 
 body {
-  background: black;
+  background: #222;
   color: white;
   margin: 0;
-  padding: 10pt;
 
   display: flex;
   flex-direction: column;
@@ -49,6 +49,7 @@ label[for] {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
+  padding: 10pt;
 }
 
 .flex-column {
@@ -64,50 +65,34 @@ label[for] {
 .play-and-seek {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 5pt;
+  grid-template-rows: min-content 1fr 1fr;
   width: 100%;
   perspective: 200rem;
   perspective-origin: top center;
+  $gap: 2.5pt; // Fake gap as the css gap doesn't work well with aspect-ratio, we'll use margin and padding instead to simulate it
+  padding: calc(10pt - $gap);
 
-  .play {
-    grid-column: 1 / span 1;
-    grid-row: 1 / span 2;
-    transition: all 0.2s ease;
-    position: relative; // So children can use absolute
-    border: none;
-    transform-origin: top center;
+  >* {
+    margin: $gap;
+  }
 
-    $shadowColour: rgba(from black r g b / 0.7);
-
-    &.playing {
-      transform: rotateX(-15deg);
-      box-shadow: inset 0 -10pt 10pt 0 $shadowColour;
-    }
-
-    &:before {
-      content: "";
-      // Fill the parent
-      position: absolute;
-      inset: 0pt;
-      // Transition from parent
-      transition: inherit;
-      // This looks like a triangular shadow
-      background:
-        linear-gradient(94deg, transparent 92%, $shadowColour) border-box;
-      // Hide by default, as we can't transition gradient backgrounds
-      opacity: 0;
-    }
-
-    &.playing:before {
-      opacity: 1;
-    }
+  .label {
+    text-align: center;
+    font-weight: bold;
   }
 
   button {
+    object-fit: contain;
     aspect-ratio: 1 / 1;
-    border-radius: 5pt;
-    background-color: #eee;
+    border-radius: 1cqw;
+    border: none;
+    background-color: #e7dfcb;
+    border: 1px solid grey;
+
+    &.play {
+      grid-column: 1 / span 1;
+      grid-row: 2 / span 2;
+    }
 
     // This together with font-size: 50cqh nicely scales the fa icons
     container-type: size;
@@ -115,20 +100,6 @@ label[for] {
     i {
       font-size: 50cqh;
     }
-  }
-}
-
-button {
-  &.small {
-    font-size: 2rem;
-  }
-
-  &.medium {
-    font-size: 4rem;
-  }
-
-  &.large {
-    font-size: 6rem;
   }
 }
 
