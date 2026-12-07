@@ -82,16 +82,27 @@ label[for] {
   }
 
   button {
+    $buttonHeight: 5 / 4 * $gap;
+    $color: #e7dfcb;
     object-fit: contain;
     aspect-ratio: 1 / 1;
     border-radius: 1cqw;
-    border: none;
     background-color: #e7dfcb;
     border: 1px solid grey;
+
+    transition: all 0.1s ease;
+    translate: 0 calc(-1 * $buttonHeight);
+    box-shadow: 0 $buttonHeight 0 0 darken($color, 40%);
 
     &.play {
       grid-column: 1 / span 1;
       grid-row: 2 / span 2;
+    }
+
+    &.play.playing,
+    &.seek:active {
+      translate: 0;
+      box-shadow: none;
     }
 
     // This together with font-size: 50cqh nicely scales the fa icons
