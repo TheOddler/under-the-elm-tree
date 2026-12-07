@@ -69,11 +69,11 @@ label[for] {
   width: 100%;
   perspective: 200rem;
   perspective-origin: top center;
-  $gap: 2.5pt; // Fake gap as the css gap doesn't work well with aspect-ratio, we'll use margin and padding instead to simulate it
-  padding: calc(10pt - $gap);
+  $gap: 5pt; // Fake gap as the css gap doesn't work well with aspect-ratio, we'll use margin and padding instead to simulate it
+  padding: calc(10pt - $gap/2);
 
   >* {
-    margin: $gap;
+    margin: calc($gap / 2);
   }
 
   .label {
