@@ -320,17 +320,20 @@ view model =
                     button
                         [ E.onClick TogglePlay
                         , A.class "play"
-                        ]
-                        [ if model.playing then
-                            i [ A.class "fa-solid fa-pause" ] []
+                        , A.class <|
+                            if model.playing then
+                                "playing"
 
-                          else
-                            i [ A.class "fa-solid fa-play" ] []
+                            else
+                                "paused"
+                        ]
+                        [ i [ A.class "fa-solid fa-play" ] []
                         ]
 
                 seekButton seconds faClass =
                     button
                         [ E.onClick <| SeekTo (model.currentTime + seconds)
+                        , A.class "seek"
                         ]
                         [ i [ A.class "fa-solid", A.class faClass ] [] ]
 
